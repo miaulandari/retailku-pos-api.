@@ -1,0 +1,16 @@
+info:
+  name: Hapus Produk
+  type: http
+  seq: 7
+
+http:
+  method: DELETE
+  url: http://127.0.0.1:8000/api/v1/products/6b266dd37d30b002169863d5
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
