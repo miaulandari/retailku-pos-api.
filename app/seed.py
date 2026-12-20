@@ -1,70 +1,65 @@
 import asyncio
-from datetime import datetime, timezone
-from app.core.database import close_mongo_connection, connect_to_mongo, get_database
-
-SAMPLE_PRODUCTS = [
-    {
-        "sku": "BRG-001",
-        "name": "Indomie Goreng Original 85g",
-        "category": "Makanan",
-        "price": 3500.0,
-        "stock": 120,
-    },
-    {
-        "sku": "BRG-002",
-        "name": "Aqua Botol 600ml",
-        "category": "Minuman",
-        "price": 4000.0,
-        "stock": 80,
-    },
-    {
-        "sku": "BRG-003",
-        "name": "Kopi Kapal Api Special 165g",
-        "category": "Minuman",
-        "price": 14500.0,
-        "stock": 45,
-    },
-    {
-        "sku": "BRG-004",
-        "name": "Beras Ramos Setra 5kg",
-        "category": "Sembako",
-        "price": 74000.0,
-        "stock": 25,
-    },
-    {
-        "sku": "BRG-005",
-        "name": "Minyak Goreng Bimoli 2L",
-        "category": "Sembako",
-        "price": 38500.0,
-        "stock": 30,
-    },
-    {
-        "sku": "BRG-006",
-        "name": "Sabun Mandi Lifebuoy Cair 450ml",
-        "category": "Kebutuhan Rumah",
-        "price": 24000.0,
-        "stock": 40,
-    },
-]
+from app.core.database import db, create_indexes
+from app.core.security import get_password_hash
 
 
 async def seed_data() -> None:
-    await connect_to_mongo()
-    db = get_database()
-    products_col = db["products"]
+    print("Membuat index & mengisi data awal ke db_retailku...")
+    await create_indexes()
 
-    inserted_count = 0
-    now = datetime.now(timezone.utc)
+    users_data = [
+        {
+            "username": "admin",
+            "full_name": "Admin RetailKu",
+            "hashed_password": get_password_hash("AdminRetail#2026"),
+            "role": "admin",
+            "is_active": True,
+        },
+        {
+            "username": "manager1",
+            "full_name": "Manager Toko",
+            "hashed_password": get_password_hash("ManagerRetail#2026"),
+            "role": "manager",
+            "is_active": True,
+        },
+        {
+            "username": "kasir1",
+            "full_name": "Kasir Utama",
+            "hashed_password": get_password_hash("KasirRetail#2026"),
+            "role": "kasir",
+            "is_active": True,
+        },
+        {
+            "username": "gudang1",
+            "full_name": "Staf Gudang",
+            "hashed_password": get_password_hash("GudangRetail#2026"),
+            "role": "gudang",
+            "is_active": True,
+        },
+    ]
 
-    for item in SAMPLE_PRODUCTS:
-        exists = await products_col.find_one({"sku": item["sku"]})
-        if not exists:
-            doc = {**item, "created_at": now, "updated_at": now}
-            await products_col.insert_one(doc)
-            inserted_count += 1
+    for user in users_data:
+        await db.users.update_one(
+            {"username": user["username"]},
+            {"$set": user},
+            upsert=True,
+        )
+    print("4 akun user (admin, manager1, kasir1, gudang1) berhasil masuk ke koleksi 'users'!")
 
-    print(f"Seeding selesai! {inserted_count} produk baru ditambahkan ke database 'retailku_pos'.")
-    await close_mongo_connection()
+    products_data = [
+        {"sku": "BRG-001", "name": "Aqua Botol 600ml", "category": "Minuman", "price": 4000, "stock": 100, "is_active": True},
+        {"sku": "BRG-002", "name": "Indomie Goreng Original", "category": "Makanan", "price": 3500, "stock": 150, "is_active": True},
+        {"sku": "BRG-003", "name": "Ultra Milk Cokelat 250ml", "category": "Minuman", "price": 7500, "stock": 80, "is_active": True},
+        {"sku": "BRG-004", "name": "Chitato Sapi Panggang 68g", "category": "Snack", "price": 11500, "stock": 50, "is_active": True},
+    ]
+
+    for prod in products_data:
+        await db.products.update_one(
+            {"sku": prod["sku"]},
+            {"$set": prod},
+            upsert=True,
+        )
+    print("4 produk awal berhasil masuk ke koleksi 'products'!")
 
 
 if __name__ == "__main__":

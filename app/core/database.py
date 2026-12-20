@@ -8,11 +8,13 @@ class Database:
 
 
 db_manager = Database()
+client = AsyncIOMotorClient(settings.MONGODB_URL)
+db: AsyncIOMotorDatabase = client[settings.DATABASE_NAME]
 
 
 async def connect_to_mongo() -> None:
-    db_manager.client = AsyncIOMotorClient(settings.MONGODB_URL)
-    db_manager.db = db_manager.client[settings.DATABASE_NAME]
+    db_manager.client = client
+    db_manager.db = db
     await db_manager.db.command("ping")
     await create_indexes()
 
@@ -23,13 +25,11 @@ async def close_mongo_connection() -> None:
 
 
 def get_database() -> AsyncIOMotorDatabase:
-    if db_manager.db is None:
-        raise RuntimeError("Database belum terhubung.")
-    return db_manager.db
+    return db
 
 
 async def create_indexes() -> None:
-    db = get_database()
+    await db["users"].create_index("username", unique=True)
     await db["products"].create_index("sku", unique=True)
     await db["transactions"].create_index("invoice_number", unique=True)
     await db["transactions"].create_index([("created_at", -1)])
